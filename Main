@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Financière Commerciale</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Gestion Financière Commerciale Privée</h1>
+        <nav>
+            <button onclick="showSection('dashboard')">Tableau de Bord</button>
+            <button onclick="showSection('clients')">Clients</button>
+            <button onclick="showSection('fournisseurs')">Fournisseurs</button>
+            <button onclick="showSection('factures')">Factures</button>
+            <button onclick="showSection('depenses')">Dépenses</button>
+            <button onclick="showSection('rapports')">Rapports</button>
+        </nav>
+    </header>
+    <main>
+        <section id="dashboard" class="active">
+            <h2>Bienvenue dans votre tableau de bord</h2>
+            <p>Résumé de vos activités financières.</p>
+        </section>
+        <section id="clients">
+            <h2>Gestion des Clients</h2>
+            <input type="text" id="clientName" placeholder="Nom du client">
+            <button onclick="addClient()">Ajouter Client</button>
+            <ul id="clientList"></ul>
+        </section>
+        <section id="fournisseurs">
+            <h2>Gestion des Fournisseurs</h2>
+            <input type="text" id="fournisseurName" placeholder="Nom du fournisseur">
+            <button onclick="addFournisseur()">Ajouter Fournisseur</button>
+            <ul id="fournisseurList"></ul>
+        </section>
+        <section id="factures">
+            <h2>Factures</h2>
+            <input type="text" id="factureDesc" placeholder="Description">
+            <input type="number" id="factureMontant" placeholder="Montant">
+            <button onclick="addFacture()">Ajouter Facture</button>
+            <ul id="factureList"></ul>
+        </section>
+        <section id="depenses">
+            <h2>Dépenses</h2>
+            <input type="text" id="depenseDesc" placeholder="Description">
+            <input type="number" id="depenseMontant" placeholder="Montant">
+            <button onclick="addDepense()">Ajouter Dépense</button>
+            <ul id="depenseList"></ul>
+        </section>
+        <section id="rapports">
+            <h2>Rapports</h2>
+            <p>Total Factures: <span id="totalFactures">0</span> €</p>
+            <p>Total Dépenses: <span id="totalDepenses">0</span> €</p>
+            <p>Bénéfice Net: <span id="beneficeNet">0</span> €</p>
+        </section>
+    </main>
+
+    <!-- Boutons utilitaires -->
+    <button onclick="resetDonnees()" style="position:fixed;bottom:20px;right:20px;background:red;color:white;padding:10px;border:none;border-radius:5px;cursor:pointer;">
+        🗑 Effacer toutes les données
+    </button>
+    <button onclick="exportExcel()" style="position:fixed;bottom:60px;right:20px;background:green;color:white;padding:10px;border:none;border-radius:5px;cursor:pointer;">
+        💾 Exporter en Excel
+    </button>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.19.0/package/dist/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f4f4f4;
+}
+header {
+    background: #2c3e50;
+    color: white;
+    padding: 10px;
+    text-align: center;
+}
+nav button {
+    margin: 5px;
+    padding: 10px;
+    border: none;
+    background: #3498db;
+    color: white;
+    cursor: pointer;
+}
+section {
+    display: none;
+    padding: 20px;
+    background: white;
+    margin: 20px;
+    border-radius: 5px;
+}
+section.active {
+    display: block;
+}
+function showSection(id) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+// Chargement des données
+let clients = JSON.parse(localStorage.getItem('clients')) || [];
+let fournisseurs = JSON.parse(localStorage.getItem('fournisseurs')) || [];
+let factures = JSON.parse(localStorage.getItem('factures')) || [];
+let depenses = JSON.parse(localStorage.getItem('depenses')) || [];
+let totalFactures = parseFloat(localStorage.getItem('totalFactures')) || 0;
+let totalDepenses = parseFloat(localStorage.getItem('totalDepenses')) || 0;
+
+// Affichage initial
+window.onload = function() {
+    clients.forEach(c => addListItem('clientList', c));
+    fournisseurs.forEach(f => addListItem('fournisseurList', f));
+    factures.forEach(f => addListItem('factureList', f));
+    depenses.forEach(d => addListItem('depenseList', d));
+    updateRapports();
+}
+
+function addListItem(listId, text) {
+    let li = document.createElement('li');
+    li.textContent = text;
+    document.getElementById(listId).appendChild(li);
+}
+
+function addClient() {
+    let name = document.getElementById('clientName').value;
+    if(name) {
+        clients.push(name);
+        localStorage.setItem('clients', JSON.stringify(clients));
+        addListItem('clientList', name);
+        document.getElementById('clientName').value = '';
+    }
+}
+
+function addFournisseur() {
+    let name = document.getElementById('fournisseurName').value;
+    if(name) {
+        fournisseurs.push(name);
+        localStorage.setItem('fournisseurs', JSON.stringify(fournisseurs));
+        addListItem('fournisseurList', name);
+        document.getElementById('fournisseurName').value = '';
+    }
+}
+
+function addFacture() {
+    let desc = document.getElementById('factureDesc').value;
+    let montant = parseFloat(document.getElementById('factureMontant').value);
+    if(desc && !isNaN(montant)) {
+        let text = desc + ' - ' + montant + ' €';
+        factures.push(text);
+        localStorage.setItem('factures', JSON.stringify(factures));
+        totalFactures += montant;
+        localStorage.setItem('totalFactures', totalFactures);
+        addListItem('factureList', text);
+        document.getElementById('factureDesc').value = '';
+        document.getElementById('factureMontant').value = '';
+        updateRapports();
+    }
+}
+
+function addDepense() {
+    let desc = document.getElementById('depenseDesc').value;
+    let montant = parseFloat(document.getElementById('depenseMontant').value);
+    if(desc && !isNaN(montant)) {
+        let text = desc + ' - ' + montant + ' €';
+        depenses.push(text);
+        localStorage.setItem('depenses', JSON.stringify(depenses));
+        totalDepenses += montant;
+        localStorage.setItem('totalDepenses', totalDepenses);
+        addListItem('depenseList', text);
+        document.getElementById('depenseDesc').value = '';
+        document.getElementById('depenseMontant').value = '';
+        updateRapports();
+    }
+}
+
+function updateRapports() {
+    document.getElementById('totalFactures').textContent = totalFactures.toFixed(2);
+    document.getElementById('totalDepenses').textContent = totalDepenses.toFixed(2);
+    document.getElementById('beneficeNet').textContent = (totalFactures - totalDepenses).toFixed(2);
+}
+
+function resetDonnees() {
+    if(confirm('Voulez-vous vraiment tout effacer ? Cette action est irréversible.')) {
+        localStorage.clear();
+        clients = [];
+        fournisseurs = [];
+        factures = [];
+        depenses = [];
+        totalFactures = 0;
+        totalDepenses = 0;
+        document.getElementById('clientList').innerHTML = '';
+        document.getElementById('fournisseurList').innerHTML = '';
+        document.getElementById('factureList').innerHTML = '';
+        document.getElementById('depenseList').innerHTML = '';
+        updateRapports();
+        alert('Toutes les données ont été supprimées.');
+    }
+}
+
+// Export Excel avec SheetJS
+function exportExcel() {
+    var wb = XLSX.utils.book_new();
+
+    var wsClients = XLSX.utils.json_to_sheet(clients.map(c => ({Nom: c})));
+    XLSX.utils.book_append_sheet(wb, wsClients, "Clients");
+
+    var wsFournisseurs = XLSX.utils.json_to_sheet(fournisseurs.map(f => ({Nom: f})));
+    XLSX.utils.book_append_sheet(wb, wsFournisseurs, "Fournisseurs");
+
+    var wsFactures = XLSX.utils.json_to_sheet(factures.map(f => ({Facture: f})));
+    XLSX.utils.book_append_sheet(wb, wsFactures, "Factures");
+
+    var wsDepenses = XLSX.utils.json_to_sheet(depenses.map(d => ({Dépense: d})));
+    XLSX.utils.book_append_sheet(wb, wsDepenses, "Dépenses");
+
+    var wsRapports = XLSX.utils.json_to_sheet([
+        {Total_Factures: totalFactures.toFixed(2), Total_Dépenses: totalDepenses.toFixed(2), Bénéfice_Net: (totalFactures-totalDepenses).toFixed(2)}
+    ]);
+    XLSX.utils.book_append_sheet(wb, wsRapports, "Rapports");
+
+    XLSX.writeFile(wb, "gestion_financiere.xlsx");
+}
